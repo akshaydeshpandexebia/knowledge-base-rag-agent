@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+    <!-- Defines the character encoding -->
+    <meta charset="UTF-8">
+
+    <!-- Makes the page responsive on different devices -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Title displayed in the browser tab -->
+    <title>Knowledge Base RAG Agent</title>
+
+</head>
+
+
+<body>
+
+    <!-- Main application heading -->
+
+    <h1>Knowledge Base RAG Agent</h1>
+
+    <p>
+        Ask questions based on the documents available
+        in our Knowledge Base.
+    </p>
+
+
+    <!--
+        STEP 1: QUESTION SUBMISSION FORM
+
+        action="/ask":
+        Sends the submitted question to the FastAPI
+        endpoint named /ask.
+
+        method="POST":
+        Sends the question as an HTTP POST request.
+
+    -->
+
+    <form action="/ask" method="POST">
+
+
+        <!--
+            STEP 2: QUESTION INPUT BOX
+
+            name="question":
+            This name is important because FastAPI
+            uses it to identify the submitted value.
+
+            required:
+            Prevents normal browser submission
+            when the field is empty.
+
+            Server-side validation will also be added
+            in app.py.
+        -->
+
+        <textarea
+
+            name="question"
+
+            rows="4"
+
+            cols="70"
+
+            placeholder="Enter your question here..."
+
+            required
+
+        >{{ question }}</textarea>
+
+
+        <br><br>
+
+
+        <!--
+            STEP 3: SUBMIT BUTTON
+
+            Clicking this button submits the question
+            to the FastAPI backend.
+        -->
+
+        <button type="submit">
+
+            Ask Question
+
+        </button>
+
+
+    </form>
+
+
+    <hr>
+
+
+    <!--
+        STEP 4: DISPLAY ANSWER
+
+        This section displays the answer returned
+        by the RAG Agent.
+
+        The answer variable is passed by FastAPI
+        using Jinja2 templates.
+    -->
+
+
+    {% if answer %}
+
+        <h2>Answer</h2>
+
+        <p>
+
+            {{ answer }}
+
+        </p>
+
+    {% endif %}
+
+
+    <!--
+        STEP 5: DISPLAY SOURCE DOCUMENTS
+
+        The sources variable contains the filenames
+        returned by rag_agent.py.
+
+        We display each source separately.
+    -->
+
+
+    {% if sources %}
+
+        <h3>Source Documents</h3>
+
+        <ul>
+
+            {% for source in sources %}
+
+                <li>{{ source }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+    {% endif %}
+
+
+    <!--
+        STEP 6: DISPLAY VALIDATION OR ERROR MESSAGES
+
+        If FastAPI encounters an error or receives
+        an empty question, it passes an error message
+        to this section.
+    -->
+
+
+    {% if error %}
+
+        <h3>Message</h3>
+
+        <p>{{ error }}</p>
+
+    {% endif %}
+
+
+</body>
+
+</html>
