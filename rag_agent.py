@@ -81,6 +81,9 @@ vector_store = Chroma(   #constructor call that creates an instance of Chroma py
 llm = ChatGroq(
     model=GROQ_MODEL,
     temperature=0,
+    max_tokens=500,
+    timeout=30,
+    max_retries=1,
     api_key=GROQ_API_KEY
 )
 
