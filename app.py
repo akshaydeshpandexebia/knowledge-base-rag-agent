@@ -45,6 +45,8 @@ import webbrowser
 
 import uvicorn
 
+# Import Groq exception classes.
+import groq
 
 # -------------------------------------------------
 # STEP 1: IMPORT EXISTING RAG FUNCTION
@@ -286,41 +288,159 @@ def submit_question(
     # STEP 5E: HANDLE ERRORS
     # ---------------------------------------------
 
+    # except Exception as error:
+    #     # If something goes wrong during retrieval,
+    #     # embedding generation or Groq invocation,
+    #     # display a readable message on the page.
 
+    #     print(f"RAG Agent Error: {error}")
+    #     return templates.TemplateResponse(
+    #         request=request,
+    #         name="index.html",
+    #         context={
+    #             "answer": None,
+    #             "question": question,
+    #             "sources": [],
+    #             "error": (
+    #                 "Unable to process your question. "
+    #                 "Please check the server logs "
+    #                 "and try again."
+    #             )
+    #         },
+    #         status_code=500
+    #     )
+
+    # Handle Groq rate limit errors.
+    except groq.RateLimitError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Groq Rate Limit Error: {error}")
+
+        # Prepare a user-friendly error message.
+        error_message = (
+            "Groq API rate limit exceeded. "
+            "Please wait a moment and try again."
+        )
+
+
+    # Handle invalid or incorrect Groq API keys.
+    except groq.AuthenticationError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Groq Authentication Error: {error}")
+
+        # Prepare a user-friendly error message.
+        error_message = (
+            "Groq authentication failed. "
+            "Please check your GROQ_API_KEY configuration."
+        )
+
+
+    # Handle Groq permission-related errors.
+    except groq.PermissionDeniedError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Groq Permission Error: {error}")
+
+        # Prepare a user-friendly error message.
+        error_message = (
+            "Groq API access denied. "
+            "Please check your account permissions."
+        )
+
+
+    # Handle model-not-found errors.
+    except groq.NotFoundError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Groq Model Error: {error}")
+
+        # Prepare a user-friendly error message.
+        error_message = (
+            "The configured Groq model is unavailable or invalid. "
+            "Please check GROQ_MODEL in your configuration."
+        )
+
+
+    # Handle invalid requests or model configuration errors.
+    except groq.BadRequestError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Groq Bad Request Error: {error}")
+
+        # Prepare a user-friendly error message.
+        error_message = (
+            "Groq could not process the request. "
+            "Please check the model configuration and request."
+        )
+
+
+    # Handle network connectivity errors.
+    except groq.APIConnectionError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Groq Connection Error: {error}")
+
+        # Prepare a user-friendly error message.
+        error_message = (
+            "Unable to connect to Groq. "
+            "Please check your internet connection and try again."
+        )
+
+
+    # Handle other Groq API errors.
+    except groq.APIStatusError as error:
+
+        # Print the actual error in the server terminal.
+        print(
+            f"Groq API Error: HTTP {error.status_code}: {error}"
+        )
+
+        # Prepare a user-friendly error message.
+        if error.status_code >= 500:
+
+            error_message = (
+                "Groq service is temporarily unavailable. "
+                "Please try again later."
+            )
+
+        else:
+
+            error_message = (
+                "Groq API request failed. "
+                "Please check the server logs for details."
+            )
+
+
+    # Handle any other unexpected application errors.
     except Exception as error:
 
-        # If something goes wrong during retrieval,
-        # embedding generation or Groq invocation,
-        # display a readable message on the page.
+        # Print the actual error in the server terminal.
+        print(f"Unexpected RAG Agent Error: {error}")
 
-        print(f"RAG Agent Error: {error}")
-
-
-        return templates.TemplateResponse(
-
-            request=request,
-
-            name="index.html",
-
-            context={
-
-                "answer": None,
-
-                "question": question,
-
-                "sources": [],
-
-                "error": (
-                    "Unable to process your question. "
-                    "Please check the server logs "
-                    "and try again."
-                )
-
-            },
-
-            status_code=500
-
+        # Prepare a generic fallback message.
+        error_message = (
+            "An unexpected error occurred while processing your question. "
+            "Please check the server logs."
         )
+
+
+    # Display the appropriate error message in the browser.
+        return templates.TemplateResponse(
+                request=request,
+                name="index.html",
+                context={
+                    "answer": None,
+                    "question": question,
+                    "sources": [],
+                    "error": (
+                        "Unable to process your question. "
+                        "Please check the server logs "
+                        "and try again."
+                    )
+                },
+                status_code=500
+            )
 
 
 # -------------------------------------------------
