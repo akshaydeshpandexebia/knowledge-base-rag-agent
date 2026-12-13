@@ -374,6 +374,17 @@ def submit_question(
             "Please check the model configuration and request."
         )
 
+    # Handle Groq API timeout errors.
+    except groq.APITimeoutError as error:
+
+        # Print the actual timeout error in the server terminal.
+        print(f"Groq API Timeout Error: {error}")
+
+        # Prepare a user-friendly timeout message.
+        error_message = (
+            "Groq is taking too long to respond. "
+            "Please try again in a moment."
+        )
 
     # Handle network connectivity errors.
     except groq.APIConnectionError as error:
