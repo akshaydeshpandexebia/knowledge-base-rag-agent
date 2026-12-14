@@ -103,8 +103,9 @@ MIN_RELEVANCE_SCORE = 0.35
 # STEP 9: Configure Groq
 # -------------------------------------------------
 
-# Retrieve API key from environment variables.
-
+# Read the Groq API key from environment variables.
+# The key is optional during application startup
+# because ingestion does not require Groq.
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 # Retrieve configured Groq model.
@@ -122,11 +123,11 @@ GROQ_MODEL = os.getenv(
 
 # Stop application startup if API key is missing.
 
-if not GROQ_API_KEY:
-    raise ValueError(
-        "GROQ_API_KEY is missing. "
-        "Please configure it in the .env file."
-    )
+# if not GROQ_API_KEY:
+#     raise ValueError(
+#         "GROQ_API_KEY is missing. "
+#         "Please configure it in the .env file."
+#     )
 
 
 # -------------------------------------------------
