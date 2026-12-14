@@ -422,6 +422,14 @@ def submit_question(
                 "Please check the server logs for details."
             )
 
+    # Handle missing Groq API key configuration.
+    except ValueError as error:
+
+        # Print the actual error in the server terminal.
+        print(f"Configuration Error: {error}")
+
+        # Display a meaningful message to the user.
+        error_message = str(error)
 
     # Handle any other unexpected application errors.
     except Exception as error:
