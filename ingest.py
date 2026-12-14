@@ -101,9 +101,11 @@ def load_documents():
     Returns a list of LangChain Document objects.
     """
 
-# Initialize an empty list to collect all extracted documents.
-# Each supported file can generate one or multiple LangChain Document objects.
+    # Store all successfully extracted documents.
     documents = []
+
+    # Store the filenames of documents that failed to load.
+    failed_sources = set()
 
     # Recursively find files in the documents folder.
     for file_path in sorted(DOCUMENTS_DIR.rglob("*")):  #iterates over each returned path
@@ -127,19 +129,45 @@ def load_documents():
         if extension == ".pdf":
 
             # PyPDFLoader extracts PDF text page by page.
-            loader = PyPDFLoader(str(file_path))
+            # loader = PyPDFLoader(str(file_path))
+            # loaded_docs = loader.load()
+            try:
 
-            loaded_docs = loader.load()
-            #loaded_docs = [
-             #   Document(
-              #      page_content="Appian is a low-code automation platform.",
-               #     metadata={"source": "appian.pdf", "page": 0}
-                #),
-                #Document(
-                 #   page_content="Appian supports workflow automation and business process management.",
-                  #  metadata={"source": "appian.pdf", "page": 1}
-                #)
-            #]
+                # Initialize the PDF loader.
+                loader = PyPDFLoader(str(file_path))
+
+                # Extract text from the PDF.
+                loaded_docs = loader.load()
+
+                # Check whether any text was extracted.
+                if not loaded_docs or not any(
+                    document.page_content.strip()
+                    for document in loaded_docs
+                ):
+
+                    print(
+                        f"WARNING: No extractable text found: {source_name}"
+                    )
+
+                    failed_sources.add(source_name)
+
+                    continue
+
+            except Exception as error:
+
+                # Record the failed document.
+                failed_sources.add(source_name)
+
+                # Display a readable error in the terminal.
+                print(
+                    f"WARNING: Unable to process PDF: {source_name}"
+                )
+
+                # Display the actual error for debugging.
+                print(f"Reason: {error}")
+
+                # Continue processing the remaining files.
+                continue
 
         # -----------------------------------------
         # Handle TXT and Markdown files
@@ -193,7 +221,7 @@ def load_documents():
 
         print(f"Loaded: {source_name}")
 
-    return documents
+    return documents, failed_sources
 
 
 # -------------------------------------------------
@@ -295,7 +323,7 @@ def ingest_documents():
     print("\nStarting document ingestion...")
 
     # Load original documents.
-    documents = load_documents()
+    documents, failed_sources = load_documents()
 
     if not documents:
 
@@ -383,6 +411,10 @@ def ingest_documents():
     # Comparing current_sources with existing_sources helps
     # identify documents that have been added, modified or deleted.
     current_sources = set(chunks_by_source.keys())
+
+    # Also include documents that failed to load.
+    # This prevents their previously indexed vectors from being incorrectly treated as deleted.
+    current_sources.update(failed_sources)
 
     # ---------------------------------------------
     # STEP 6B: REMOVE DELETED DOCUMENTS
@@ -503,9 +535,23 @@ def ingest_documents():
     print("DOCUMENT INGESTION COMPLETED")
     print("--------------------------------")
 
+    # Count successfully indexed documents.
     print(
-        f"Documents indexed: {len(current_sources)}"
+        f"Documents indexed successfully: {len(chunks_by_source)}"
     )
+
+    # Display the number of failed documents.
+    print(
+        f"Documents failed: {len(failed_sources)}"
+    )
+
+    # List the documents that could not be processed.
+    if failed_sources:
+
+        print("\nDocuments requiring attention:")
+
+        for source in sorted(failed_sources):
+            print(f"- {source}")
 
     print(
         f"Total chunks in database: {len(final_data['ids'])}"
