@@ -78,14 +78,60 @@ vector_store = Chroma(   #constructor call that creates an instance of Chroma py
 # Groq generates the final natural-language answer.
 # temperature=0 reduces randomness and makes responses more consistent.
 
-llm = ChatGroq(
-    model=GROQ_MODEL,
-    temperature=0,
-    max_tokens=500,
-    timeout=30,
-    max_retries=1,
-    api_key=GROQ_API_KEY
-)
+# llm = ChatGroq(
+#     model=GROQ_MODEL,
+#     temperature=0,
+#     max_tokens=500,
+#     timeout=30,
+#     max_retries=1,
+#     api_key=GROQ_API_KEY
+# )
+
+# -------------------------------------------------
+# INITIALIZE GROQ MODEL WHEN REQUIRED
+# -------------------------------------------------
+
+def get_llm():
+
+    """
+    Initializes the Groq language model only when
+    a user actually asks a question.
+
+    This allows the application and document
+    ingestion to work without a Groq API key.
+    """
+
+    # Check whether the Groq API key is configured.
+    if not GROQ_API_KEY:
+
+        # Raise an error only when LLM functionality
+        # is actually requested.
+        raise ValueError(
+            "GROQ_API_KEY is not configured. "
+            "Please add your Groq API key to the .env file."
+        )
+
+    # Initialize and return the Groq model.
+    return ChatGroq(
+
+        # Specify the configured Groq model.
+        model=GROQ_MODEL,
+
+        # Keep responses deterministic.
+        temperature=0,
+
+        # Limit generated response length.
+        max_tokens=500,
+
+        # Limit each API attempt to 30 seconds.
+        timeout=30,
+
+        # Allow one retry for eligible failures.
+        max_retries=1,
+
+        # Supply the API key explicitly.
+        api_key=GROQ_API_KEY
+    )
 
 # -------------------------------------------------
 # STEP 4: DEFINE UNKNOWN RESPONSE
@@ -240,7 +286,7 @@ def generate_answer(question, context):
 
     The prompt explicitly restricts the LLM to information contained in the supplied context.
     """
-#f-string is used to dynamically insert UNKNOWN_RESPONSE, context, question 
+    #f-string is used to dynamically insert UNKNOWN_RESPONSE, context, question 
     prompt = f"""   
 
     You are a Knowledge Base Question Answering Assistant.
@@ -288,6 +334,10 @@ def generate_answer(question, context):
     ANSWER:
 
     """
+
+    # Initialize the Groq LLM only when answer generation is required.
+    # get_llm() returns an initialized ChatGroq model instance.
+    llm = get_llm()
 
     # Invoke Groq with the constructed prompt.
     response = llm.invoke(prompt)
